@@ -1,7 +1,7 @@
-/* 최단 경로 — 간선을 정확히 k개 써서 u에서 v로 가는 가장 싼 길.
+/* 최단 경로 — 간선을 정확히 k개 써서 u에서 v로 가는 가장 저렴한 길.
  *
  * 순수 재귀와 메모이제이션으로 같은 답을 구하고, 메모 표에 적힌
- * 칸을 찍는다. 가장 싼 첫 걸음(next)을 함께 적어 두었다가 길을
+ * 칸을 찍는다. 가장 저렴한 첫 걸음(next)을 함께 적어 두었다가 길을
  * 복원한다.
  *
  * 실행: 편집기 오른쪽 위 ▶ 버튼, 또는
@@ -25,7 +25,7 @@ static const int graph[V][V] = {
 };
 
 static int memo[MAX_K + 1][V][V]; /* -1이면 아직 모른다 */
-static int next[MAX_K + 1][V][V]; /* 가장 싼 첫 걸음 */
+static int next[MAX_K + 1][V][V]; /* 가장 저렴한 첫 걸음 */
 static int useMemo;               /* 0이면 표 없이 순수 재귀 */
 static long calls;                /* shortestPath가 불린 횟수 */
 
