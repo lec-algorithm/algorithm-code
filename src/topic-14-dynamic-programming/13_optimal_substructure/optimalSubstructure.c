@@ -1,115 +1,154 @@
-/* 최적 부분 구조 — 부분이 최적이면 전체도 최적인가.
+/* 최적 부분 구조 — 전체의 최적 안의 부분도 최적인가.
  *
- * S -> M -> T의 두 구간에 노선이 셋씩 있다. 아홉 조합의 요금을 모두 찍고,
- * 전체의 최저와 구간마다의 최저를 이어 붙인 것을 견준다. 환승 할인이나
- * 시간 제한이 붙으면 둘이 어긋나고, 상태를 더하면 다시 맞는다.
+ * 작은 무방향 그래프에서 S에서 T로 가는 단순 경로를 모두 만들어 세 가지를
+ * 묻는다. 가장 저렴한 길, 가장 긴 단순 경로, 간선당 평균 비용이 가장 낮은 길.
+ * 전체의 최적이 지나는 정점 M마다, S -> M 부분을 그 구간의 최적으로 바꿔
+ * 끼워 본다.
  *
  * 실행: 편집기 오른쪽 위 ▶ 버튼, 또는
  *   make src/topic-14-dynamic-programming/13_optimal_substructure/optimalSubstructure.out
  */
-#include <limits.h>
 #include <stdio.h>
 
-#define N 3
-#define LIMIT 8
-#define INF INT_MAX /* 갈 수 없음 */
+#define V 6
+#define MAX_PATHS 64
 
-enum rule { SUM, TRANSFER, TIME_LIMIT };
+enum goal { CHEAPEST, LONGEST, MEAN };
 
-static const char *const lines[N] = {"red", "blue", "green"};
-static const int cost1[N] = {3, 4, 7}, time1[N] = {6, 3, 2}; /* S -> M */
-static const int cost2[N] = {6, 4, 5}, time2[N] = {3, 5, 4}; /* M -> T */
+static const char names[V] = {'S', 'A', 'B', 'C', 'D', 'T'};
+enum { S, A, B, C, D, T };
+/* w[u][v]: 간선 비용. 0이면 간선이 없다. */
+static int w[V][V];
 
-/* 앞에서 i를 탄 뒤 j를 탈 때 둘째 구간의 요금 */
-int second(enum rule r, int i, int j) {
-    if (r == TIME_LIMIT && time1[i] + time2[j] > LIMIT) {
-        return INF;
-    }
-    if (r == TRANSFER && i == j) {
-        return cost2[j] - 3;
-    }
-    return cost2[j];
+typedef struct {
+    int v[V];
+    int len; /* 정점 수 */
+    int cost;
+} Path;
+
+static Path paths[MAX_PATHS];
+static int numPaths;
+
+static void addEdge(int u, int v, int c) {
+    w[u][v] = w[v][u] = c;
 }
 
-static int add(int a, int b) {
-    return b == INF ? INF : a + b;
+/* u에서 dst까지 단순 경로를 모두 paths에 모은다. */
+static void collect(Path *p, int dst) {
+    int u = p->v[p->len - 1];
+    if (u == dst) {
+        paths[numPaths++] = *p;
+        return;
+    }
+    for (int x = 0; x < V; x++) {
+        int seen = 0;
+        for (int i = 0; i < p->len; i++) {
+            seen |= p->v[i] == x;
+        }
+        if (w[u][x] == 0 || seen) {
+            continue;
+        }
+        p->v[p->len++] = x;
+        p->cost += w[u][x];
+        collect(p, dst);
+        p->len--;
+        p->cost -= w[u][x];
+    }
 }
 
-static int argmin(const int a[]) {
-    int best = 0;
-    for (int i = 1; i < N; i++) {
-        if (a[i] < a[best]) {
-            best = i;
+/* a가 b보다 나은가. 평균은 분수를 곱셈으로 견준다. */
+static int better(enum goal g, const Path *a, const Path *b) {
+    if (g == CHEAPEST) {
+        return a->cost < b->cost;
+    }
+    if (g == LONGEST) {
+        return a->cost > b->cost;
+    }
+    return a->cost * (b->len - 1) < b->cost * (a->len - 1);
+}
+
+/* src에서 dst까지 goal의 최적 */
+Path best(enum goal g, int src, int dst) {
+    Path start = {{src}, 1, 0};
+    numPaths = 0;
+    collect(&start, dst);
+    Path top = paths[0];
+    for (int i = 1; i < numPaths; i++) {
+        if (better(g, &paths[i], &top)) {
+            top = paths[i];
         }
     }
-    return best;
+    return top;
 }
 
-static void printCell(int v, int width) {
-    if (v == INF) {
-        printf("%*s", width, "INF");
+static void printPath(const Path *p, enum goal g) {
+    for (int i = 0; i < p->len; i++) {
+        printf(i == 0 ? "%c" : " %c", names[p->v[i]]);
+    }
+    if (g == MEAN) {
+        printf(" (%d/%d = %.2f)", p->cost, p->len - 1, (double)p->cost / (p->len - 1));
     } else {
-        printf("%*d", width, v);
+        printf(" (%d)", p->cost);
     }
 }
 
-static void run(enum rule r, const char *title) {
-    printf("%s\n", title);
-    printf("  S->M \\ M->T");
-    for (int j = 0; j < N; j++) {
-        printf("%7s", lines[j]);
-    }
+static void run(enum goal g, const char *title) {
+    Path whole = best(g, S, T);
+    printf("%s: ", title);
+    printPath(&whole, g);
     printf("\n");
-
-    int bi = 0, bj = 0, best = INF;
-    for (int i = 0; i < N; i++) {
-        printf("  %-11s", lines[i]);
-        for (int j = 0; j < N; j++) {
-            int total = add(cost1[i], second(r, i, j));
-            printCell(total, 7);
-            if (total < best) {
-                best = total;
-                bi = i;
-                bj = j;
+    for (int i = 1; i < whole.len - 1; i++) {
+        int m = whole.v[i];
+        Path part = {{0}, i + 1, 0};
+        for (int k = 0; k <= i; k++) {
+            part.v[k] = whole.v[k];
+            part.cost += k ? w[whole.v[k - 1]][whole.v[k]] : 0;
+        }
+        Path q = best(g, S, m);
+        printf("  M = %c: part ", names[m]);
+        printPath(&part, g);
+        if (!better(g, &q, &part)) {
+            printf(" is optimal\n");
+            continue;
+        }
+        printf(", best ");
+        printPath(&q, g);
+        /* 바꿔 끼운다: q + whole[i+1 ..] */
+        Path r = q;
+        int repeat = -1;
+        for (int k = i + 1; k < whole.len; k++) {
+            for (int j = 0; j < r.len; j++) {
+                if (r.v[j] == whole.v[k] && repeat < 0) {
+                    repeat = whole.v[k];
+                }
             }
+            r.cost += w[r.v[r.len - 1]][whole.v[k]];
+            r.v[r.len++] = whole.v[k];
         }
-        printf("\n");
+        if (repeat >= 0) {
+            printf("\n    swapped: repeats %c\n", names[repeat]);
+        } else {
+            printf("\n    swapped: ");
+            printPath(&r, g);
+            printf("\n");
+        }
     }
-    printf("  best  = %d (%s %d + %s %d)\n", best, lines[bi], cost1[bi], lines[bj], second(r, bi, bj));
-
-    /* 구간마다 가장 저렴한 것끼리 */
-    int pi = argmin(cost1), pj = argmin(cost2);
-    printf("  parts = ");
-    printCell(add(cost1[pi], second(r, pi, pj)), 1);
-    printf(" (%s %d + %s %d)\n", lines[pi], cost1[pi], lines[pj], cost2[pj]);
-
-    /* 상태마다 남은 구간을 따로 푼다 */
-    int top = INF;
-    for (int i = 0; i < N; i++) {
-        int rest = INF;
-        for (int j = 0; j < N; j++) {
-            if (second(r, i, j) < rest) {
-                rest = second(r, i, j);
-            }
-        }
-        int total = add(cost1[i], rest);
-        if (total < top) {
-            top = total;
-        }
-        printf("    after %-5s: rest = ", lines[i]);
-        printCell(rest, 1);
-        printf(", total = ");
-        printCell(total, 1);
-        printf("\n");
-    }
-    printf("  with state = %d\n", top);
 }
 
 int main(void) {
-    run(SUM, "sum of fares");
+    addEdge(S, A, 3);
+    addEdge(S, B, 4);
+    addEdge(A, C, 2);
+    addEdge(A, D, 4);
+    addEdge(B, D, 2);
+    addEdge(C, D, 7);
+    addEdge(C, T, 8);
+    addEdge(D, T, 8);
+
+    run(CHEAPEST, "cheapest");
     printf("\n");
-    run(TRANSFER, "same line twice: 3 off");
+    run(LONGEST, "longest ");
     printf("\n");
-    run(TIME_LIMIT, "within 8 minutes");
+    run(MEAN, "mean    ");
     return 0;
 }

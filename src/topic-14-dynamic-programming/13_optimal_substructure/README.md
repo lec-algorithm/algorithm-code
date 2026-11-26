@@ -1,11 +1,12 @@
 # 13. 최적 부분 구조 (Optimal Substructure)
 
-`S -> M -> T`의 두 구간에서 노선을 하나씩 고른다. **전체의 최저**와 **구간마다의 최저를
-이어 붙인 것**을 세 규칙에서 견주고, 상태를 더해 다시 푼다.
+작은 무방향 그래프에서 S에서 T로 가는 단순 경로를 모두 만들어 **가장 저렴한 길**, **가장 긴
+단순 경로**, **간선당 평균 비용이 가장 낮은 길**을 구한다. 전체의 최적이 지나는 정점 M마다
+`S -> M` 부분을 그 구간의 최적으로 바꿔 끼워 본다.
 
 | 파일 | 내용 |
 | --- | --- |
-| `optimalSubstructure.pseudo` | 세 규칙과 상태를 더한 풀이 |
+| `optimalSubstructure.pseudo` | 바꿔 끼우기 실험 |
 | `optimalSubstructure.c` | C 구현 |
 | `optimal_substructure.py` | Python 구현 |
 
@@ -26,54 +27,40 @@ python3 optimal_substructure.py
 - 결과
 
 ```console
-sum of fares
-  S->M \ M->T    red   blue  green
-  red              9      7      8
-  blue            10      8      9
-  green           13     11     12
-  best  = 7 (red 3 + blue 4)
-  parts = 7 (red 3 + blue 4)
-    after red  : rest = 4, total = 7
-    after blue : rest = 4, total = 8
-    after green: rest = 4, total = 11
-  with state = 7
+cheapest: S A C T (13)
+  M = A: part S A (3) is optimal
+  M = C: part S A C (5) is optimal
 
-same line twice: 3 off
-  S->M \ M->T    red   blue  green
-  red              6      7      8
-  blue            10      5      9
-  green           13     11      9
-  best  = 5 (blue 4 + blue 1)
-  parts = 7 (red 3 + blue 4)
-    after red  : rest = 3, total = 6
-    after blue : rest = 1, total = 5
-    after green: rest = 2, total = 9
-  with state = 5
+longest : S A D C T (22)
+  M = A: part S A (3), best S B D T C A (24)
+    swapped: repeats D
+  M = D: part S A D (7), best S A C T D (21)
+    swapped: repeats C
+  M = C: part S A D C (14), best S A D T C (23)
+    swapped: repeats T
 
-within 8 minutes
-  S->M \ M->T    red   blue  green
-  red            INF    INF    INF
-  blue            10      8      9
-  green           13     11     12
-  best  = 8 (blue 4 + blue 4)
-  parts = INF (red 3 + blue 4)
-    after red  : rest = INF, total = INF
-    after blue : rest = 4, total = 8
-    after green: rest = 4, total = 11
-  with state = 8
+mean    : S B D A C T (20/5 = 4.00)
+  M = B: part S B (4/1 = 4.00), best S A D B (9/3 = 3.00)
+    swapped: repeats D
+  M = D: part S B D (6/2 = 3.00) is optimal
+  M = A: part S B D A (10/3 = 3.33), best S A (3/1 = 3.00)
+    swapped: S A C T (13/3 = 4.33)
+  M = C: part S B D A C (12/4 = 3.00), best S A C (5/2 = 2.50)
+    swapped: S A C T (13/3 = 4.33)
 ```
 
 두 구현이 같은 결과를 낸다.
 
-- `sum`: 둘 다 7이다. 전체의 최저를 이루는 두 구간이 각각 그 구간의 최저다.
-- `same line`: 전체의 최저 5는 파랑 + 파랑인데, `S -> M`의 최저는 빨강이다.
-- `within 8 minutes`: 최저끼리 이으면 시간이 넘어 갈 수 없다(`INF`).
-- 타고 온 노선이나 남은 시간을 상태로 더하면(`with state`) 세 규칙 모두 전체의 최저와 같다.
+- 가장 저렴한 길은 어느 정점에서 잘라도 부분이 그 구간의 최적이다. 최적 부분 구조가 있다.
+- 가장 긴 단순 경로는 더 긴 부분이 있지만, 바꿔 끼우면 정점이 겹쳐(`repeats`) 단순 경로가 되지 않는다.
+- 평균 비용은 `S A`(3.00)가 `S B D A`(3.33)보다 낮은데, 바꿔 끼운 `S A C T`는 4.33으로 전체가 오히려
+  나빠진다. 간선 수가 달라지면 평균이 더하기로 쪼개지지 않기 때문이다.
+- 그래프는 간선 8개, 단순 경로를 모두 만들어 견주므로 정점이 많으면 쓸 수 없다.
 
 ## 바꿔 보기
 
-- `LIMIT`을 11로 늘려 보자. 시간 제한이 없는 것과 같아진다.
-- 할인을 0으로 바꾸면 `parts`와 `best`가 다시 같아진다.
+- `C`와 `T` 사이 비용을 1로 바꿔 보자. 세 가지 답이 어떻게 달라지는가.
+- 간선 `A`-`B`(비용 1)를 더해 보자. 가장 긴 단순 경로가 길어진다.
 
 ## 다음
 

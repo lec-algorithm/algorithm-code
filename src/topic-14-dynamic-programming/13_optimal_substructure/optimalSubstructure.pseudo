@@ -1,24 +1,23 @@
 // 최적 부분 구조: 전체가 최적이면 그것을 이루는 부분도 최적인가
-//   S -> M -> T의 두 구간에 노선이 셋씩 있다. 요금의 합이 가장 작은 조합을 찾는다.
-//   규칙 셋: sum(그대로), transfer(같은 노선을 이어 타면 3 할인), limit(합쳐 8분 안)
+//   무방향 그래프, 정점 S A B C D T, 간선 8개. S에서 T로 가는 단순 경로(정점을 다시 지나지 않음)
+//   세 가지를 묻는다.
+//     cheapest : 비용의 합이 가장 작은 길
+//     longest  : 비용의 합이 가장 큰 단순 경로
+//     mean     : 간선 하나당 평균 비용이 가장 작은 길
+//
+// 바꿔 끼우기: 전체의 최적 P가 정점 M을 지난다고 하자.
+//   P = (S -> M 부분) + (M -> T 부분)
+//   S -> M 부분을 S에서 M까지의 최적 Q로 바꿔 끼운 Q + (M -> T 부분)을 본다.
 
-ALGORITHM Second(rule, i, j)          // 앞에서 i를 탄 뒤 j를 탈 때 둘째 구간의 요금
-    if rule = limit and time1[i] + time2[j] > 8 then return INF
-    if rule = transfer and i = j then return cost2[j] - 3
-    return cost2[j]
+ALGORITHM SwapTest(goal, M)
+    P <- S에서 T까지 goal의 최적 (단순 경로를 모두 견준다)
+    part <- P에서 S부터 M까지
+    Q <- S에서 M까지 goal의 최적
+    if part = Q then return "부분도 최적"
+    R <- Q + (P에서 M부터 T까지)
+    if R이 정점을 다시 지나면 then return "바꿔 끼울 수 없다"
+    return R과 그 값                     // goal이 cheapest라면 이런 일은 없다
 
-ALGORITHM Best(rule)                  // 아홉 조합을 모두 견준다
-    return min { cost1[i] + Second(rule, i, j) : 모든 i, j }
-
-ALGORITHM Parts(rule)                 // 구간마다 가장 저렴한 것끼리 이어 붙인다
-    i <- argmin cost1,  j <- argmin cost2
-    return cost1[i] + Second(rule, i, j)
-
-ALGORITHM WithState(rule)             // M에 어떤 상태로 왔는지마다 남은 구간을 따로 푼다
-    for each i do
-        rest[i] <- min { Second(rule, i, j) : 모든 j }
-    return min { cost1[i] + rest[i] : 모든 i }
-
-// sum에서는 rest[i]가 i와 상관없이 같다. 그래서 상태 없이 M 하나만 풀면 된다.
-// transfer에서는 타고 온 노선, limit에서는 남은 시간이 상태다.
-// Parts가 Best와 같으려면 남은 구간의 답이 앞의 선택과 상관없어야 한다.
+// cheapest: R이 P보다 저렴해져 P가 최적이라는 말과 어긋나므로 part = Q일 수밖에 없다.
+// longest : Q가 더 길지만 M -> T 부분과 정점이 겹쳐 단순 경로가 되지 않는다.
+// mean    : Q의 평균이 더 낮아도, 간선 수가 달라져 R의 평균은 오히려 높아질 수 있다.

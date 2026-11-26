@@ -1,64 +1,89 @@
-"""최적 부분 구조 — 부분이 최적이면 전체도 최적인가.
+"""최적 부분 구조 — 전체의 최적 안의 부분도 최적인가.
 
-S -> M -> T의 두 구간에 노선이 셋씩 있다. 아홉 조합의 요금을 모두 찍고,
-전체의 최저와 구간마다의 최저를 이어 붙인 것을 견준다. 환승 할인이나
-시간 제한이 붙으면 둘이 어긋나고, 상태를 더하면 다시 맞는다.
+작은 무방향 그래프에서 S에서 T로 가는 단순 경로를 모두 만들어 세 가지를
+묻는다. 가장 저렴한 길, 가장 긴 단순 경로, 간선당 평균 비용이 가장 낮은 길.
+전체의 최적이 지나는 정점 M마다, S -> M 부분을 그 구간의 최적으로 바꿔
+끼워 본다.
 
 실행: 편집기 오른쪽 위 ▶ 버튼, 또는 `python3 optimal_substructure.py`
 """
 
-LIMIT = 8
-INF = float("inf")  # 갈 수 없음
-
-lines = ["red", "blue", "green"]
-cost1, time1 = [3, 4, 7], [6, 3, 2]  # S -> M
-cost2, time2 = [6, 4, 5], [3, 5, 4]  # M -> T
-N = len(lines)
+names = "SABCDT"
+w = {}  # w[(u, v)]: 간선 비용
 
 
-def second(rule, i, j):
-    """앞에서 i를 탄 뒤 j를 탈 때 둘째 구간의 요금"""
-    if rule == "limit" and time1[i] + time2[j] > LIMIT:
-        return INF
-    if rule == "transfer" and i == j:
-        return cost2[j] - 3
-    return cost2[j]
+def add_edge(u, v, c):
+    w[(u, v)] = w[(v, u)] = c
 
 
-def cell(v):
-    return "INF" if v == INF else str(v)
+def cost(path):
+    return sum(w[(a, b)] for a, b in zip(path, path[1:]))
 
 
-def run(rule, title):
-    print(title)
-    print("  S->M \\ M->T" + "".join(f"{name:>7}" for name in lines))
+def collect(path, dst, out):
+    """path에서 이어 dst까지 가는 단순 경로를 모두 out에 모은다."""
+    u = path[-1]
+    if u == dst:
+        out.append(path)
+        return
+    for x in names:
+        if (u, x) in w and x not in path:
+            collect(path + x, dst, out)
 
-    best, bi, bj = INF, 0, 0
-    for i in range(N):
-        totals = [cost1[i] + second(rule, i, j) for j in range(N)]
-        print(f"  {lines[i]:<11}" + "".join(f"{cell(t):>7}" for t in totals))
-        for j, t in enumerate(totals):
-            if t < best:
-                best, bi, bj = t, i, j
-    print(f"  best  = {best} ({lines[bi]} {cost1[bi]} + {lines[bj]} {second(rule, bi, bj)})")
 
-    # 구간마다 가장 저렴한 것끼리
-    pi, pj = cost1.index(min(cost1)), cost2.index(min(cost2))
-    print(f"  parts = {cell(cost1[pi] + second(rule, pi, pj))} ({lines[pi]} {cost1[pi]} + {lines[pj]} {cost2[pj]})")
+def better(goal, a, b):
+    """a가 b보다 나은가. 평균은 분수를 곱셈으로 견준다."""
+    if goal == "cheapest":
+        return cost(a) < cost(b)
+    if goal == "longest":
+        return cost(a) > cost(b)
+    return cost(a) * (len(b) - 1) < cost(b) * (len(a) - 1)
 
-    # 상태마다 남은 구간을 따로 푼다
-    top = INF
-    for i in range(N):
-        rest = min(second(rule, i, j) for j in range(N))
-        total = cost1[i] + rest
-        top = min(top, total)
-        print(f"    after {lines[i]:<5}: rest = {cell(rest)}, total = {cell(total)}")
-    print(f"  with state = {top}")
+
+def best(goal, src, dst):
+    out = []
+    collect(src, dst, out)
+    top = out[0]
+    for p in out[1:]:
+        if better(goal, p, top):
+            top = p
+    return top
+
+
+def show(path, goal):
+    s = " ".join(path)
+    if goal == "mean":
+        n = len(path) - 1
+        return f"{s} ({cost(path)}/{n} = {cost(path) / n:.2f})"
+    return f"{s} ({cost(path)})"
+
+
+def run(goal, title):
+    whole = best(goal, "S", "T")
+    print(f"{title}: {show(whole, goal)}")
+    for i in range(1, len(whole) - 1):
+        m = whole[i]
+        part = whole[: i + 1]
+        q = best(goal, "S", m)
+        if not better(goal, q, part):
+            print(f"  M = {m}: part {show(part, goal)} is optimal")
+            continue
+        print(f"  M = {m}: part {show(part, goal)}, best {show(q, goal)}")
+        r = q + whole[i + 1 :]  # 바꿔 끼운다
+        repeat = next((x for x in whole[i + 1 :] if x in q), None)
+        if repeat:
+            print(f"    swapped: repeats {repeat}")
+        else:
+            print(f"    swapped: {show(r, goal)}")
 
 
 if __name__ == "__main__":
-    run("sum", "sum of fares")
+    for u, v, c in (("S", "A", 3), ("S", "B", 4), ("A", "C", 2), ("A", "D", 4),
+                    ("B", "D", 2), ("C", "D", 7), ("C", "T", 8), ("D", "T", 8)):
+        add_edge(u, v, c)
+
+    run("cheapest", "cheapest")
     print()
-    run("transfer", "same line twice: 3 off")
+    run("longest", "longest ")
     print()
-    run("limit", "within 8 minutes")
+    run("mean", "mean    ")
