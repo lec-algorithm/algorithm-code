@@ -1,0 +1,20 @@
+// 05_shortest_path의 점화식을 타뷸레이션으로 채운다.
+//   S[k][u] = u에서 dst로 간선을 정확히 k개 써서 가는 최소 비용
+//   S[0][dst] = 0, 나머지 S[0][u] = INF
+//   S[k][u] = min { w(u, x) + S[k-1][x] : u -> x 간선 }
+// 정점을 남은 간선 수 k마다 한 벌씩 늘어놓은 층 그래프에서 한 층씩 채우는 것과 같다.
+
+ALGORITHM ShortestTab(dst, K)
+    for each vertex u do S[0][u] <- INF
+    S[0][dst] <- 0
+    for k <- 1 to K do                      // 남은 간선이 적은 층부터
+        for each vertex u do
+            S[k][u] <- INF
+            for each edge u -> x do
+                if S[k-1][x] != INF and w(u, x) + S[k-1][x] < S[k][u] then
+                    S[k][u] <- w(u, x) + S[k-1][x]
+                    next[k][u] <- x
+    return S, next
+
+// 층마다 간선 E개를 한 번씩 보므로 시간 O(K(V + E)) · 공간 O(KV)
+// k층은 k-1층만 보므로, 길을 복원하지 않는다면 두 층이면 된다: 공간 O(V)

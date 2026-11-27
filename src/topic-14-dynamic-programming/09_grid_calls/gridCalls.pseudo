@@ -1,0 +1,17 @@
+// 격자 경로 재귀가 칸마다 몇 번 불리는지 센다. 문제는 04_grid_paths와 같다.
+
+ALGORITHM Walk(x, y)
+    calls <- calls + 1
+    if x > X or y > Y then                 // 격자 밖으로 나간 호출도 호출이다
+        outside <- outside + 1
+        return
+    count[x][y] <- count[x][y] + 1
+    if (x, y) is the goal or an obstacle then return
+    if useMemo and (x, y) is known then return
+    Walk(x + 1, y)
+    Walk(x, y + 1)
+    mark (x, y) as known
+
+// 메모가 없으면 count[x][y]는 (0, 0)에서 (x, y)까지 오는 길의 수만큼 커진다.
+// 메모가 있으면 (x, y)를 부르는 것은 위 칸과 왼쪽 칸뿐이고 둘 다 한 번씩만
+// 풀리므로, 어느 칸이든 많아야 두 번이다.

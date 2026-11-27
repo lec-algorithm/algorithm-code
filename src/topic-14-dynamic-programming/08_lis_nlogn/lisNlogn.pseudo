@@ -1,0 +1,25 @@
+// LIS의 길이를 O(n log n)에 구한다.
+//   tails[k] = 길이가 k+1인 증가 부분수열의 끝 값 가운데 가장 작은 것
+//   끝이 작을수록 뒤에 잇기 쉬우므로 길이마다 하나만 남기면 된다.
+//   tails는 언제나 순증가하므로 이진 검색을 쓸 수 있다.
+
+ALGORITHM LisTails(arr, n)
+    OUTPUT  LIS의 길이
+    len <- 0
+    for i <- 0 to n-1 do
+        x <- arr[i]
+        pos <- LowerBound(tails, len, x)   // x 이상인 첫 칸, 없으면 len
+        tails[pos] <- x                    // 바꾸거나(pos < len) 뒤에 붙인다(pos = len)
+        if pos = len then len <- len + 1
+    return len
+
+ALGORITHM LowerBound(tails, len, x)
+    lo <- 0, hi <- len
+    while lo < hi do
+        mid <- floor((lo + hi) / 2)
+        if tails[mid] >= x then hi <- mid
+        else lo <- mid + 1
+    return lo
+
+// 원소마다 이진 검색 한 번이므로 시간 O(n log n) · 공간 O(n)
+// tails에 남은 값이 답 수열인 것은 아니다. 길이만 맞는다.

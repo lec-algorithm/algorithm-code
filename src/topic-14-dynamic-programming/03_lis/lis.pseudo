@@ -46,4 +46,4 @@ ALGORITHM LisTab(arr, n)
 // 상향식. dp[i] = arr[i]로 끝나는 가장 긴 증가 부분수열의 길이
 //   dp[i] = 1 + max { dp[j] : j < i, arr[j] < arr[i] }   (그런 j가 없으면 1)
 // 칸 하나를 채울 때 앞의 칸을 전부 보므로 시간 O(n^2) · 공간 O(n)
-// (이진 검색을 섞으면 O(n log n)까지 줄일 수 있다)
+// (길이만 구한다면 이진 검색을 섞어 O(n log n)까지 줄일 수 있다: 08_lis_nlogn)
