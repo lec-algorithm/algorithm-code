@@ -1,0 +1,16 @@
+// 0/1 배낭을 한 줄짜리 표로. 문제와 물건은 06_knapsack과 같다.
+//   dp[i][c]는 바로 위 줄만 보므로 한 줄을 고쳐 쓰면 된다.
+
+ALGORITHM Knapsack1D(w, v, n, W)
+    for c <- 0 to W do dp[c] <- 0
+    for i <- 1 to n do
+        for c <- W downto w[i] do               // 큰 용량부터
+            dp[c] <- max(dp[c], dp[c - w[i]] + v[i])
+    return dp[W]
+
+// 큰 용량부터 채우면 dp[c - w[i]]는 아직 물건 i를 보기 전의 값이다 (위 줄과 같다).
+// 안쪽 반복을 c <- w[i] to W로 뒤집으면 물건 i가 이미 든 칸을 참조해,
+// 같은 물건을 여러 번 쓰는 무한 배낭(unbounded knapsack)의 답이 된다.
+//   시간 O(nW) · 공간 O(W). 표가 남지 않으므로 담은 물건은 복원할 수 없다.
+
+// O(nW)는 의사 다항 시간이다. W를 적는 데는 log2(W)비트면 되는데 표는 W칸이다.

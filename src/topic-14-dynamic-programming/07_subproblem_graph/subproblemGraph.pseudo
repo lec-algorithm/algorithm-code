@@ -1,0 +1,33 @@
+// 부분 문제 그래프: 재귀의 호출 트리에서 같은 문제끼리 겹친 것
+//   정점 = 서로 다른 부분 문제, 간선 = "풀려면 먼저 필요하다"
+//   F(n)        필요한 것: n-1, n-2            (n <= 1이면 없음)
+//   거스름돈 a  필요한 것: a - c (동전 c <= a)  (a = 0이면 없음)
+
+ALGORITHM WalkTree(k)                // 메모 없는 재귀가 하는 일
+    nodes <- nodes + 1
+    for each x needed by k do
+        edges <- edges + 1
+        WalkTree(x)
+
+ALGORITHM WalkGraph(k)               // 메모를 붙인 재귀: 정점마다 한 번
+    if k is known then return
+    for each x needed by k do
+        edges <- edges + 1
+        WalkGraph(x)
+    k를 안다고 표시하고 순서에 덧붙인다    // 깊이 우선 탐색의 후위 순서
+
+ALGORITHM TabOrder(top)              // 타뷸레이션: 작은 번호부터
+    for k <- 0 to top do
+        k를 순서에 덧붙인다
+
+// 호출 트리의 간선 수가 "전부 다시 푸는 재귀가 본 갈래", 그래프의 간선 수가
+// "동적 계획법이 본 갈래"다. 그리디는 한 길만 본다.
+
+
+ALGORITHM LisBranches(arr, i)
+    // 앞의 i개를 고를지 말지 모두 정한 갈래 수와, 남은 일 (i, prev)의 가짓수
+    branches[prev] = 마지막으로 고른 인덱스가 prev인 갈래 수 (없으면 -1)
+    branches[-1] <- 1
+    for k <- 0 to i-1 do
+        branches[k] <- sum of branches[prev] for prev = -1 or arr[prev] < arr[k]
+    return (sum of branches, branches가 0이 아닌 prev의 수)

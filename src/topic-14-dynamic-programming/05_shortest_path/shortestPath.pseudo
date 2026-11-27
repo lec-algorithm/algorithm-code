@@ -1,4 +1,4 @@
-// 간선을 정확히 k개 써서 u에서 v로 가는 가장 싼 길
+// 간선을 정확히 k개 써서 u에서 v로 가는 가장 저렴한 길
 //   방향 그래프, 간선마다 비용 w(u, x) > 0
 //   예제: 정점 0~5, 0 -> 3을 간선 3개로. 답은 0 -> 2 -> 4 -> 3, 비용 2 + 3 + 1 = 6
 //
@@ -21,7 +21,7 @@ ALGORITHM ShortestMemo(u, v, k, memo, next)
         r <- ShortestMemo(x, v, k-1, memo, next)
         if r != INF and w(u, x) + r < best then
             best <- w(u, x) + r
-            next[k][u][v] <- x        // 가장 싼 첫 걸음을 적어 둔다
+            next[k][u][v] <- x        // 가장 저렴한 첫 걸음을 적어 둔다
     // 4. 적어 두고 돌려준다
     memo[k][u][v] <- best
     return best
